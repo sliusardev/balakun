@@ -83,6 +83,92 @@ public class WindowTests(Ui ui)
         Assert.NotEqual(ui.Window.RoleVoice("вовк"), ui.Window.RoleVoice("мишка"));
     });
 
+    // --- меню -----------------------------------------------------------------------------------
+
+    void Menu(string menu, string item)
+    {
+        var top = ui.Named<MenuItem>(menu);
+        Click(top);
+        Assert.True(top.IsSubmenuOpen, "Меню не відкрилося");
+        ui.Shot(menu);
+        Click(top.Items.OfType<MenuItem>().First(m => m.Header as string == item));
+        Assert.False(top.IsSubmenuOpen);
+    }
+
+    [WindowFact]
+    public void File_menu_works() => ui.Run(() =>
+    {
+        ui.Editor.Text = "Текст для меню.";
+        Menu("FileMenu", "Додати до збережених");
+        Assert.Single(ui.History.Find());
+        Menu("FileMenu", "Новий текст");
+        Assert.Equal("", ui.Editor.Text);
+        Menu("FileMenu", "Збережені тексти");
+        Assert.True(ui.Named<DockPanel>("HistoryPage").IsVisible);
+        ui.Call("ShowHistory", false);
+        Pump(100);
+
+        Click(ui.Named<MenuItem>("FileMenu"));
+        Assert.Equal(ui.Named<Button>("SaveButton").IsEnabled, ui.Named<MenuItem>("SaveAudioItem").IsEnabled);
+        Assert.False(ui.Named<MenuItem>("ChaptersItem").IsEnabled);
+        ui.Named<MenuItem>("FileMenu").IsSubmenuOpen = false;
+    });
+
+    [WindowFact]
+    public void Tools_menu_opens_dictionary_and_settings() => ui.Run(() =>
+    {
+        // Без клацання: діалог, відкритий із меню неактивного вікна, збиває мишку наступним тестам
+        void Choose(string item) => ui.Named<MenuItem>(item).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        Click(ui.Named<MenuItem>("ToolsMenu"));
+        ui.Shot("ToolsMenu");
+        ui.Named<MenuItem>("ToolsMenu").IsSubmenuOpen = false;
+        ui.Modal<DictionaryWindow>(() => Choose("DictionaryItem"), _ => { });
+        ui.Modal<SettingsWindow>(() => Choose("SettingsItem"), _ => { });
+    });
+
+    [WindowFact]
+    public void Every_key_from_the_menu_is_known() => ui.Run(() =>
+    {
+        var keys = new[] { "FileMenu", "ToolsMenu" }.SelectMany(m => ui.Named<MenuItem>(m).Items.OfType<MenuItem>()).Select(m => m.InputGestureText).Where(k => k.Length > 0).ToList();
+        Assert.True(keys.Count >= 7);
+        foreach (var k in keys)
+        {
+            var gesture = (System.Windows.Input.KeyGesture)new System.Windows.Input.KeyGestureConverter().ConvertFromInvariantString(k.Replace("Ctrl+,", "Ctrl+OemComma"))!;
+            Assert.True(ui.Call("ShortcutFor", gesture.Key, gesture.Modifiers) is Action, k);
+        }
+        ui.Editor.Text = "Клавіші працюють.";
+        ((Action)ui.Call("ShortcutFor", System.Windows.Input.Key.Enter, System.Windows.Input.ModifierKeys.Control)!)();
+        ui.Idle();
+        Assert.Single(ui.Parts);
+    });
+
+    [WindowFact]
+    public void Right_button_changes_stress_and_offers_resay() => ui.Run(() =>
+    {
+        var (stress, resay) = (ui.Named<MenuItem>("StressItem"), ui.Named<MenuItem>("ResayItem"));
+        ui.Editor.Text = "Мавринка біжить. Дощ іде.";
+        ui.ClickWord("Мавринка", right: true);
+        Assert.True(ui.Editor.ContextMenu!.IsOpen);
+        Assert.True(stress.IsEnabled);
+        Assert.False(resay.IsEnabled);  // ще не озвучено
+        ui.Shot("RightButton");
+        Click(stress);
+        var popup = ui.Named<Popup>("StressPopup");
+        Until(() => popup.IsOpen, "вибір наголосу", 5);
+        Click(Button(popup.Child, "Маври\u0301нка"));
+        Until(() => ui.History.Stresses().Count == 1, "запис у словник");
+
+        Speak();
+        ui.ClickWord("Дощ", right: true);
+        Assert.False(stress.IsEnabled);  // один склад
+        Assert.True(resay.IsEnabled);
+        Click(resay);
+        var again = ui.Named<Popup>("ResayPopup");
+        Until(() => again.IsOpen, "вибір манери", 5);
+        Assert.Equal("Дощ іде.", ui.Named<TextBlock>("ResayText").Text);
+        again.IsOpen = false;
+    });
+
     // --- голоси ---------------------------------------------------------------------------------
 
     [WindowFact]

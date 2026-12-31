@@ -6,6 +6,7 @@
   <a href="https://github.com/sliusardev/balakun/releases/latest"><img src="https://img.shields.io/github/v/release/sliusardev/balakun?label=%D0%B7%D0%B0%D0%B2%D0%B0%D0%BD%D1%82%D0%B0%D0%B6%D0%B8%D1%82%D0%B8&color=5B3FD6&style=for-the-badge" alt="Завантажити останню версію"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-5B3FD6?style=for-the-badge" alt="Windows 10 і 11">
   <a href="LICENSE"><img src="https://img.shields.io/badge/MIT-license-5B3FD6?style=for-the-badge" alt="Ліцензія MIT"></a>
+  <a href="https://github.com/sliusardev/balakun/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/sliusardev/balakun/tests.yml?branch=main&label=%D1%82%D0%B5%D1%81%D1%82%D0%B8&color=5B3FD6&style=for-the-badge" alt="Стан тестів"></a>
 </p>
 
 **Балакун** перетворює український текст на мовлення: казку на ніч, урок, подкаст або цілу книжку. Сам ставить наголоси, читає різними голосами й зберігає запис у MP3 чи WAV.
@@ -69,6 +70,12 @@
 
 <p align="center"><img src="docs/img/saved.png" alt="Список збережених текстів із категоріями Казки, Уроки, Подкаст" width="820"><br><sub>Старий текст можна переглянути, не втрачаючи того, над чим працюєте зараз.</sub></p>
 
+### Нічого зайвого на екрані
+
+На видноті лише те, що натискають щоразу. Решта в меню «Файл» та «Інструменти» і під правою кнопкою миші на слові.
+
+<p align="center"><img src="docs/img/menu.png" alt="Меню «Файл»: новий текст, відкрити файл, збережені тексти, зберегти аудіо, озвучити розділами" width="820"><br><sub>Озвучити можна й з клавіатури: Ctrl+Enter.</sub></p>
+
 ## Пишете тексти з ChatGPT або Claude?
 
 Дайте помічнику [пам'ятку з розмітки](docs/rozmitka.md), і він одразу напише текст із наголосами, паузами й ролями так, як розуміє Балакун. Вона є і в самій програмі: «Налаштування», кнопка «Скопіювати».
@@ -101,7 +108,8 @@
 
 ```
 app/         вікно програми
-app.tests/   тести вікна (xUnit)
+app.tests/   тести збереження, словника, завантаження (xUnit)
+app.uitests/ тести справжнього вікна: клацання, меню, мікрофон
 engine/      рушій: наголоси, числа, синтез, ролі, музика
 docs/        пам'ятка з розмітки та зображення
 tools/       збірка, піктограма, музика
@@ -113,9 +121,15 @@ tools/       збірка, піктограма, музика
 powershell -ExecutionPolicy Bypass -File tools/build.ps1 -KeepVersion
 ```
 
-Готовий файл буде в `dist\Balakun.exe`. Тести вікна: `dotnet test app.tests`. Тести рушія запускаються через `pytest` у папці `engine`. Тим, що перевіряють звук, потрібна завантажена модель, шлях до неї задає змінна `BALAKUN_MODELS`.
+Готовий файл буде в `dist\Balakun.exe`. Модель для тестів завантажує `uv run tools/get_models.py .work/data/models`. Далі:
 
-Реліз збирає GitHub Actions, коли в репозиторії з'являється мітка `v*`.
+```powershell
+dotnet test app.tests
+dotnet test app.uitests
+powershell -ExecutionPolicy Bypass -File tools/smoke.ps1
+```
+
+Тести рушія запускаються через `pytest` у папці `engine`. Остання команда вище перевіряє перший запуск готового файлу: завантаження моделі, озвучення, закриття. Усе це GitHub Actions виконує після кожної зміни, а коли з'являється мітка `v*`, викладає реліз.
 
 </details>
 

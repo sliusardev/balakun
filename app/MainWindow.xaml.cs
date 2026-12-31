@@ -381,7 +381,7 @@ public partial class MainWindow : Window
     {
         work = new();
         SpeakButton.Content = "Скасувати";
-        Tools.IsEnabled = TextCategory.IsEnabled = PlayButton.IsEnabled = SaveButton.IsEnabled = HistoryButton.IsEnabled = SaveTextButton.IsEnabled = false;
+        Tools.IsEnabled = TextCategory.IsEnabled = PlayButton.IsEnabled = SaveButton.IsEnabled = FileMenu.IsEnabled = DictionaryItem.IsEnabled = SaveTextButton.IsEnabled = false;
         Editor.IsReadOnly = true;
         PlayerBar.Visibility = Visibility.Collapsed;
         BusyBar.Visibility = Visibility.Visible;
@@ -404,7 +404,7 @@ public partial class MainWindow : Window
         {
             work = null;
             SpeakButton.Content = "Озвучити";
-            Tools.IsEnabled = TextCategory.IsEnabled = HistoryButton.IsEnabled = true;
+            Tools.IsEnabled = TextCategory.IsEnabled = FileMenu.IsEnabled = DictionaryItem.IsEnabled = true;
             UpdateSaveState();
             UpdateResay();
             PlayButton.IsEnabled = SaveButton.IsEnabled = Position.IsEnabled = audioFile is not null;
@@ -537,12 +537,6 @@ public partial class MainWindow : Window
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or System.Xml.XmlException) { ShowProblem(new IOException("Не вдалося відкрити файл. " + (e is System.Xml.XmlException ? "Його вміст пошкоджено." : Errors.Text(e)))); }
     }
 
-    void Paste_Click(object sender, RoutedEventArgs e)
-    {
-        Editor.Focus();
-        Editor.Paste();
-    }
-
     void Editor_DragOver(object sender, DragEventArgs e)
     {
         if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
@@ -605,12 +599,29 @@ public partial class MainWindow : Window
         ShowStress(Editor.GetCharacterIndexFromPoint(e.GetPosition(Editor), false));
     }
 
-    internal void ShowStress(int i)
+    /// <summary>Права кнопка миші ставить курсор на слово, щоб меню стосувалося саме його.</summary>
+    void Editor_RightDown(object sender, MouseButtonEventArgs e)
+    {
+        int i = Editor.GetCharacterIndexFromPoint(e.GetPosition(Editor), true);
+        if (i < 0 || i >= Editor.SelectionStart && i < Editor.SelectionStart + Editor.SelectionLength) return;
+        Editor.Focus();
+        Editor.Select(i, 0);
+    }
+
+    void Editor_MenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        StressItem.IsEnabled = work is null && StressText.WordAt(Editor.Text, Editor.SelectionStart) is var (start, end) && StressText.Variants(Editor.Text[start..end]).Count > 1;
+        ResayItem.IsEnabled = ResayButton.IsVisible;
+    }
+
+    void ChangeStress_Click(object sender, RoutedEventArgs e) => ShowStress(Editor.SelectionStart, true);
+
+    internal void ShowStress(int i, bool asked = false)
     {
         if (StressText.WordAt(Editor.Text, i) is not var (start, end)) return;
         var word = Editor.Text[start..end];
         // Доки наголоси не розставлено, клацання лише ставить курсор
-        if (!Editor.Text.Contains(StressText.Acute)) return;
+        if (!asked && !Editor.Text.Contains(StressText.Acute)) return;
         var variants = StressText.Variants(word);
         if (variants.Count < 2) return;
         StressOptions.Children.Clear();
@@ -701,12 +712,34 @@ public partial class MainWindow : Window
 
     void Window_KeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.Control)
+        if (e.Key == Key.Escape && HistoryPage.IsVisible) { e.Handled = true; ShowHistory(false); }
+        else if (ShortcutFor(e.Key, Keyboard.Modifiers) is { } run)
         {
             e.Handled = true;
-            if (SaveTextButton.IsEnabled && Work.IsVisible) SaveCurrent();
+            if (Work.IsVisible) run();
         }
-        else if (e.Key == Key.Escape && HistoryPage.IsVisible) { e.Handled = true; ShowHistory(false); }
+    }
+
+    /// <summary>Ті самі клавіші, що написано в меню.</summary>
+    Action? ShortcutFor(Key key, ModifierKeys modifiers) => (key, modifiers) switch
+    {
+        (Key.N, ModifierKeys.Control) => () => { if (work is null) New_Click(this, new()); },
+        (Key.O, ModifierKeys.Control) => () => { if (work is null) Open_Click(this, new()); },
+        (Key.H, ModifierKeys.Control) => () => { if (work is null) ShowHistory(true); },
+        (Key.S, ModifierKeys.Control) => () => { if (SaveTextButton.IsEnabled) SaveCurrent(); },
+        (Key.S, ModifierKeys.Control | ModifierKeys.Shift) => () => { if (SaveButton.IsEnabled) Save_Click(this, new()); },
+        (Key.D, ModifierKeys.Control) => () => { if (work is null) Dictionary_Click(this, new()); },
+        (Key.OemComma, ModifierKeys.Control) => () => Settings_Click(this, new()),
+        (Key.Enter, ModifierKeys.Control) => () => { if (work is null && SpeakButton.IsEnabled) Speak_Click(this, new()); },
+        _ => null,
+    };
+
+    void FileMenu_Opened(object sender, RoutedEventArgs e)
+    {
+        SaveTextItem.Header = SaveTextButton.Content;
+        SaveTextItem.IsEnabled = SaveTextButton.IsEnabled;
+        SaveAudioItem.IsEnabled = SaveButton.IsEnabled;
+        ChaptersItem.IsEnabled = HasText;
     }
 
     void New_Click(object sender, RoutedEventArgs e) { NewText(); Editor.Focus(); }

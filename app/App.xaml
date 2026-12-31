@@ -333,11 +333,29 @@
             <ControlTemplate.Triggers>
               <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="B" Property="Background" Value="{StaticResource AccentSoft}"/></Trigger>
               <Trigger Property="IsChecked" Value="True"><Setter TargetName="Tick" Property="Visibility" Value="Visible"/></Trigger>
-              <Trigger Property="HasItems" Value="True"><Setter TargetName="Arrow" Property="Visibility" Value="Visible"/></Trigger>
+              <Trigger Property="Role" Value="SubmenuHeader"><Setter TargetName="Arrow" Property="Visibility" Value="Visible"/></Trigger>
+              <Trigger Property="Role" Value="TopLevelHeader">
+                <Setter TargetName="B" Property="Padding" Value="11,6"/>
+                <Setter TargetName="Keys" Property="Visibility" Value="Collapsed"/>
+                <Setter TargetName="PART_Popup" Property="Placement" Value="Bottom"/>
+                <Setter TargetName="PART_Popup" Property="HorizontalOffset" Value="-10"/>
+                <Setter TargetName="PART_Popup" Property="VerticalOffset" Value="8"/>
+              </Trigger>
+              <Trigger Property="IsSubmenuOpen" Value="True"><Setter TargetName="B" Property="Background" Value="{StaticResource AccentSoft}"/></Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}" TargetType="Separator">
+      <Setter Property="Template">
+        <Setter.Value><ControlTemplate TargetType="Separator"><Border Height="1" Margin="9,4" Background="{StaticResource Line}"/></ControlTemplate></Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="Menu">
+      <Setter Property="Template">
+        <Setter.Value><ControlTemplate TargetType="Menu"><ItemsPresenter/></ControlTemplate></Setter.Value>
       </Setter>
     </Style>
     <Style TargetType="ComboBoxItem">

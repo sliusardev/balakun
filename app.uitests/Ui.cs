@@ -173,6 +173,28 @@ public sealed class Ui : IDisposable
             Assert.True(DateTime.Now < end, "Не дочекалися: " + what);
     }
 
+    /// <summary>Знімок вікна разом із відкритим меню, щоб подивитися очима: BALAKUN_SHOTS=папка.</summary>
+    internal void Shot(string name)
+    {
+        if (Environment.GetEnvironmentVariable("BALAKUN_SHOTS") is not { Length: > 0 } folder) return;
+        Pump(250);
+        var drawing = new DrawingVisual();
+        using (var dc = drawing.RenderOpen())
+            foreach (var root in PresentationSource.CurrentSources.OfType<System.Windows.Interop.HwndSource>().Select(s => s.RootVisual).OfType<FrameworkElement>().Where(r => r.IsVisible).OrderBy(r => r is Window ? 0 : 1))
+            {
+                if (root is Window && root != Window) continue;
+                // Вікно за межами екрана, а меню Windows переносить на екран. На знімку повертаємо його під свій заголовок
+                var owner = All<MenuItem>(Window).FirstOrDefault(m => m.IsSubmenuOpen);
+                var at = root is Window ? new Point() : owner is not null ? owner.TranslatePoint(new Point(-10, owner.ActualHeight + 8), Window) : Mouse.GetPosition(Window);
+                dc.DrawRectangle(new VisualBrush(root) { Stretch = Stretch.None }, null, new Rect(at, root.RenderSize));
+            }
+        var image = new System.Windows.Media.Imaging.RenderTargetBitmap((int)(Window.ActualWidth * 1.5), (int)(Window.ActualHeight * 1.5), 144, 144, PixelFormats.Pbgra32);
+        image.Render(drawing);
+        var png = new System.Windows.Media.Imaging.PngBitmapEncoder { Frames = { System.Windows.Media.Imaging.BitmapFrame.Create(image) } };
+        using var file = File.Create(Path.Combine(folder, name + ".png"));
+        png.Save(file);
+    }
+
     internal static void Wait(Task task) { Until(() => task.IsCompleted, "завдання"); task.GetAwaiter().GetResult(); }
 
     /// <summary>Чекає, поки програма закінчить роботу.</summary>
@@ -241,24 +263,37 @@ public sealed class Ui : IDisposable
         InputManager.Current.ProcessInput(args);
     }
 
+    static bool IsOver(Visual e)
+    {
+        var o = Mouse.DirectlyOver as DependencyObject;
+        while (o is ContentElement) o = LogicalTreeHelper.GetParent(o) ?? ContentOperations.GetParent((ContentElement)o);  // літера всередині напису
+        return o is Visual v && (v == e || v.IsDescendantOf(e));
+    }
+
     internal static void Click(FrameworkElement e, Point? at = null, bool right = false)
     {
         var source = PresentationSource.FromVisual(e) ?? throw new InvalidOperationException("Елемента немає на екрані");
         var p = e.TranslatePoint(at ?? new Point(e.ActualWidth / 2, e.ActualHeight / 2), (UIElement)source.RootVisual);
         p = source.CompositionTarget.TransformToDevice.Transform(p);
         var (key, button) = right ? (2, "Button2") : (1, "Button1");
+        // Windows не дає неактивному вікну утримувати мишку і не повідомляє, що її відпущено. Тож після меню робимо це самі
+        if (Mouse.Captured is Menu menu && !menu.Items.OfType<MenuItem>().Any(m => m.IsSubmenuOpen))
+        {
+            Mouse.Capture(null);
+            if (Mouse.Captured is not null) Report(PresentationSource.FromVisual(menu)!, "CancelCapture", p);
+        }
         for (int i = 0; i < 5; i++)
         {
             Report(source, "Activate, AbsoluteMove", p);
-            if (Mouse.DirectlyOver is Visual over && (over == e || over.IsDescendantOf(e))) break;
+            if (IsOver(e)) break;
             Pump(60);  // щойно закрилося інше вікно або список
         }
-        Assert.True(Mouse.DirectlyOver is Visual v && (v == e || v.IsDescendantOf(e)), $"Клацання не потрапляє в {e} {e.Name}, там {Mouse.DirectlyOver}");
+        Assert.True(IsOver(e), $"Клацання не потрапляє в {e} {e.Name}, там {Mouse.DirectlyOver}");
         Press(key, true);
         // Без паузи до відпускання: інакше WPF устигне звірити місце зі справжньою мишкою.
         // А поле з текстом ставить курсор трохи згодом, тож йому пауза потрібна
         Report(source, button + "Press", p);
-        if (e is TextBox) { Pump(40); Report(source, "AbsoluteMove", p); }
+        if (e is TextBox or MenuItem) { Pump(40); Report(source, "AbsoluteMove", p); }
         Press(key, false);
         Report(source, button + "Release", p);
         Pump(150);

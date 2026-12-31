@@ -7,9 +7,23 @@
     <Grid x:Name="Work" Margin="20,14,20,18">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <DockPanel Margin="0,0,0,12">
-        <Button x:Name="SettingsButton" DockPanel.Dock="Right" Content="Налаштування" Click="Settings_Click"/>
-        <Button x:Name="HistoryButton" Content="Збережені тексти" Click="History_Click" Margin="0,0,14,0"/>
         <TextBlock Text="Балакун" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center"/>
+        <Menu VerticalAlignment="Center" Margin="16,3,0,0">
+          <MenuItem x:Name="FileMenu" Header="_Файл" SubmenuOpened="FileMenu_Opened">
+            <MenuItem Header="Новий текст" InputGestureText="Ctrl+N" Click="New_Click"/>
+            <MenuItem Header="Відкрити файл…" InputGestureText="Ctrl+O" Click="Open_Click"/>
+            <MenuItem x:Name="SavedItem" Header="Збережені тексти" InputGestureText="Ctrl+H" Click="History_Click"/>
+            <Separator/>
+            <MenuItem x:Name="SaveTextItem" Header="Додати до збережених" InputGestureText="Ctrl+S" Click="SaveText_Click"/>
+            <MenuItem x:Name="SaveAudioItem" Header="Зберегти аудіо…" InputGestureText="Ctrl+Shift+S" Click="Save_Click"/>
+            <Separator/>
+            <MenuItem x:Name="ChaptersItem" Header="Озвучити розділами…" ToolTip="Для книжок: кожен розділ окремим файлом" Click="Chapters_Click"/>
+          </MenuItem>
+          <MenuItem x:Name="ToolsMenu" Header="_Інструменти">
+            <MenuItem x:Name="DictionaryItem" Header="Мої наголоси" ToolTip="Словник наголосів для всіх текстів" InputGestureText="Ctrl+D" Click="Dictionary_Click"/>
+            <MenuItem x:Name="SettingsItem" Header="Налаштування" InputGestureText="Ctrl+," Click="Settings_Click"/>
+          </MenuItem>
+        </Menu>
       </DockPanel>
 
       <Grid Grid.Row="1">
@@ -24,13 +38,8 @@
               <ComboBox x:Name="TextCategory" Width="150" DisplayMemberPath="Name" VerticalContentAlignment="Center" SelectionChanged="TextCategory_Changed" AutomationProperties.Name="Категорія тексту"/>
             </StackPanel>
             <WrapPanel x:Name="Tools">
-              <Button Content="Новий текст" Click="New_Click" Margin="0,0,8,6"/>
-              <Button Content="Відкрити файл" Click="Open_Click" Margin="0,0,8,6"/>
-              <Button Content="Вставити" Click="Paste_Click" Margin="0,0,8,6"/>
               <Button x:Name="MarkButton" Content="Розставити наголоси" Click="Mark_Click" Margin="0,0,8,6"/>
-              <Button Content="Мої наголоси" ToolTip="Словник наголосів для всіх текстів" Click="Dictionary_Click" Margin="0,0,8,6"/>
-              <Button x:Name="RolesButton" Content="Ролі" ToolTip="Різні голоси в одному тексті" Click="Roles_Click" Margin="0,0,8,6"/>
-              <Button x:Name="ChaptersButton" Content="Розділи" ToolTip="Озвучити книжку: кожен розділ окремим файлом" Click="Chapters_Click" Margin="0,0,0,6"/>
+              <Button x:Name="RolesButton" Content="Ролі" ToolTip="Різні голоси в одному тексті" Click="Roles_Click" Margin="0,0,0,6"/>
             </WrapPanel>
           </DockPanel>
           <DockPanel DockPanel.Dock="Bottom" Margin="2,8,0,0" MinHeight="38">
@@ -45,7 +54,19 @@
               <TextBox x:Name="Editor" SelectionChanged="Editor_SelectionChanged" SelectionBrush="{StaticResource Accent}" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" BorderThickness="0" Background="Transparent"
                        Padding="14,12" FontSize="17" FontFamily="Segoe UI" AllowDrop="True" SpellCheck.IsEnabled="False" IsInactiveSelectionHighlightEnabled="True"
                        TextOptions.TextFormattingMode="Ideal" TextBlock.LineHeight="28" TextChanged="Editor_TextChanged" ScrollViewer.ScrollChanged="Editor_ScrollChanged"
-                       SizeChanged="Editor_SizeChanged" PreviewMouseLeftButtonUp="Editor_MouseUp" PreviewDragOver="Editor_DragOver" PreviewDrop="Editor_Drop" AutomationProperties.Name="Текст для озвучення"/>
+                       SizeChanged="Editor_SizeChanged" PreviewMouseLeftButtonUp="Editor_MouseUp" PreviewMouseRightButtonDown="Editor_RightDown" ContextMenuOpening="Editor_MenuOpening" PreviewDragOver="Editor_DragOver" PreviewDrop="Editor_Drop" AutomationProperties.Name="Текст для озвучення">
+                <TextBox.ContextMenu>
+                  <ContextMenu>
+                    <MenuItem x:Name="StressItem" Header="Змінити наголос" Click="ChangeStress_Click"/>
+                    <MenuItem x:Name="ResayItem" Header="Переозвучити речення" Click="Resay_Click"/>
+                    <Separator/>
+                    <MenuItem Header="Вирізати" Command="Cut" InputGestureText="Ctrl+X"/>
+                    <MenuItem Header="Скопіювати" Command="Copy" InputGestureText="Ctrl+C"/>
+                    <MenuItem Header="Вставити" Command="Paste" InputGestureText="Ctrl+V"/>
+                    <MenuItem Header="Виділити все" Command="SelectAll" InputGestureText="Ctrl+A"/>
+                  </ContextMenu>
+                </TextBox.ContextMenu>
+              </TextBox>
               <TextBlock x:Name="Placeholder" Text="Вставте або напишіть текст українською" Foreground="{StaticResource Muted}" FontSize="17" Margin="18,13" IsHitTestVisible="False"/>
               <Canvas x:Name="Underlines" IsHitTestVisible="False" ClipToBounds="True"/>
               <Popup x:Name="StressPopup" StaysOpen="False" AllowsTransparency="True" Placement="Relative" PlacementTarget="{Binding ElementName=Editor}">
