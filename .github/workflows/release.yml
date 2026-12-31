@@ -1,0 +1,44 @@
+# Мітка v1.2.3 збирає Balakun.exe і викладає його в релізи
+name: Реліз
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: false
+      - name: Мітка збігається з версією в коді
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: grep -q "<Version>${GITHUB_REF_NAME#v}</Version>" app/Balakun.csproj
+      - name: Тести вікна
+        run: dotnet test app.tests --nologo
+      - name: Тести рушія, яким не потрібна модель
+        working-directory: engine
+        run: uv run --no-project --python 3.12 --with-requirements requirements.txt --with pytest pytest -q tests/test_text.py
+      - name: Збірка
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/build.ps1 -KeepVersion
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Balakun
+          path: dist/Balakun.exe
+      - name: Реліз
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sum=$(sha256sum dist/Balakun.exe | cut -d' ' -f1)
+          { cat docs/releases/$GITHUB_REF_NAME.md; printf '\nSHA-256 файлу Balakun.exe:\n\n```\n%s\n```\n' "$sum"; } > notes.md
+          gh release create "$GITHUB_REF_NAME" dist/Balakun.exe THIRD-PARTY.md --title "Балакун ${GITHUB_REF_NAME#v}" --notes-file notes.md

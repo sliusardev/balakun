@@ -1,0 +1,239 @@
+﻿<Window x:Class="Balakun.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Балакун" Icon="balakun.ico"
+        Width="1240" Height="780" MinWidth="960" MinHeight="680" WindowStartupLocation="CenterScreen"
+        Background="{StaticResource Bg}" Foreground="{StaticResource Ink}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14"
+        PreviewKeyDown="Window_KeyDown" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+  <Grid>
+    <Grid x:Name="Work" Margin="20,14,20,18">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <DockPanel Margin="0,0,0,12">
+        <Button x:Name="SettingsButton" DockPanel.Dock="Right" Content="Налаштування" Click="Settings_Click"/>
+        <Button x:Name="HistoryButton" Content="Збережені тексти" Click="History_Click" Margin="0,0,14,0"/>
+        <TextBlock Text="Балакун" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center"/>
+      </DockPanel>
+
+      <Grid Grid.Row="1">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition/><ColumnDefinition Width="300"/>
+        </Grid.ColumnDefinitions>
+
+        <DockPanel Margin="0,0,20,0">
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+              <TextBlock Text="Категорія" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+              <ComboBox x:Name="TextCategory" Width="150" DisplayMemberPath="Name" VerticalContentAlignment="Center" SelectionChanged="TextCategory_Changed" AutomationProperties.Name="Категорія тексту"/>
+            </StackPanel>
+            <WrapPanel x:Name="Tools">
+              <Button Content="Новий текст" Click="New_Click" Margin="0,0,8,6"/>
+              <Button Content="Відкрити файл" Click="Open_Click" Margin="0,0,8,6"/>
+              <Button Content="Вставити" Click="Paste_Click" Margin="0,0,8,6"/>
+              <Button x:Name="MarkButton" Content="Розставити наголоси" Click="Mark_Click" Margin="0,0,8,6"/>
+              <Button Content="Мої наголоси" ToolTip="Словник наголосів для всіх текстів" Click="Dictionary_Click" Margin="0,0,8,6"/>
+              <Button x:Name="RolesButton" Content="Ролі" ToolTip="Різні голоси в одному тексті" Click="Roles_Click" Margin="0,0,8,6"/>
+              <Button x:Name="ChaptersButton" Content="Розділи" ToolTip="Озвучити книжку: кожен розділ окремим файлом" Click="Chapters_Click" Margin="0,0,0,6"/>
+            </WrapPanel>
+          </DockPanel>
+          <DockPanel DockPanel.Dock="Bottom" Margin="2,8,0,0" MinHeight="38">
+            <Button x:Name="SaveTextButton" DockPanel.Dock="Right" Content="Додати до збережених" ToolTip="Ctrl+S" Click="SaveText_Click"/>
+            <Button x:Name="ResayButton" DockPanel.Dock="Right" Content="Переозвучити речення" Margin="0,0,8,0" Visibility="Collapsed" Click="Resay_Click"/>
+            <TextBlock x:Name="SaveState" DockPanel.Dock="Right" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="16,0,12,0"/>
+            <TextBlock x:Name="Hint" Foreground="{StaticResource Muted}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+          </DockPanel>
+          <Border Background="{StaticResource Card}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="9">
+            <Grid Margin="2">
+              <Canvas x:Name="Highlight" IsHitTestVisible="False" ClipToBounds="True"/>
+              <TextBox x:Name="Editor" SelectionChanged="Editor_SelectionChanged" SelectionBrush="{StaticResource Accent}" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" BorderThickness="0" Background="Transparent"
+                       Padding="14,12" FontSize="17" FontFamily="Segoe UI" AllowDrop="True" SpellCheck.IsEnabled="False" IsInactiveSelectionHighlightEnabled="True"
+                       TextOptions.TextFormattingMode="Ideal" TextBlock.LineHeight="28" TextChanged="Editor_TextChanged" ScrollViewer.ScrollChanged="Editor_ScrollChanged"
+                       SizeChanged="Editor_SizeChanged" PreviewMouseLeftButtonUp="Editor_MouseUp" PreviewDragOver="Editor_DragOver" PreviewDrop="Editor_Drop" AutomationProperties.Name="Текст для озвучення"/>
+              <TextBlock x:Name="Placeholder" Text="Вставте або напишіть текст українською" Foreground="{StaticResource Muted}" FontSize="17" Margin="18,13" IsHitTestVisible="False"/>
+              <Canvas x:Name="Underlines" IsHitTestVisible="False" ClipToBounds="True"/>
+              <Popup x:Name="StressPopup" StaysOpen="False" AllowsTransparency="True" Placement="Relative" PlacementTarget="{Binding ElementName=Editor}">
+                <Border Background="{StaticResource Card}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="9" Padding="10">
+                  <StackPanel>
+                    <TextBlock Text="Де наголос?" Foreground="{StaticResource Muted}" FontSize="12" Margin="2,0,0,6"/>
+                    <WrapPanel x:Name="StressOptions" MaxWidth="440"/>
+                  </StackPanel>
+                </Border>
+              </Popup>
+              <Popup x:Name="ResayPopup" StaysOpen="False" AllowsTransparency="True" Placement="Top" PlacementTarget="{Binding ElementName=ResayButton}" VerticalOffset="-6">
+                <Border Background="{StaticResource Card}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="9" Padding="14,12" Width="396">
+                  <StackPanel>
+                    <TextBlock x:Name="ResayText" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="60"/>
+                    <TextBlock Text="Як прочитати це речення?" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,8,0,6"/>
+                    <WrapPanel x:Name="ResayOptions"/>
+                    <TextBlock x:Name="ResayState" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                  </StackPanel>
+                </Border>
+              </Popup>
+            </Grid>
+          </Border>
+        </DockPanel>
+
+        <DockPanel Grid.Column="1">
+          <StackPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+            <TextBlock Text="Стиль" FontWeight="SemiBold" Margin="0,0,0,6"/>
+            <Border Background="{StaticResource Hover}" CornerRadius="8" Padding="3">
+              <UniformGrid Columns="2">
+                <RadioButton x:Name="StyleNormal" Style="{StaticResource Segment}" Content="Звичайний" IsChecked="True" Checked="Style_Checked"/>
+                <RadioButton x:Name="StyleTale" Style="{StaticResource Segment}" Content="Розповідь" Checked="Style_Checked"/>
+              </UniformGrid>
+            </Border>
+            <TextBlock x:Name="StyleHint" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="2,6,0,0"/>
+            <DockPanel Margin="0,14,0,4">
+              <TextBlock x:Name="SpeedLabel" DockPanel.Dock="Right" Foreground="{StaticResource Muted}"/>
+              <TextBlock Text="Швидкість" FontWeight="SemiBold"/>
+            </DockPanel>
+            <Slider x:Name="Speed" Minimum="0.7" Maximum="1.3" Value="1" TickFrequency="0.05" IsSnapToTickEnabled="True" SmallChange="0.05" LargeChange="0.1" ValueChanged="Speed_Changed" AutomationProperties.Name="Швидкість"/>
+            <TextBlock Text="Музика тлом" FontWeight="SemiBold" Margin="0,12,0,6"/>
+            <DockPanel>
+              <Button x:Name="MusicSample" DockPanel.Dock="Right" Content="проба" Padding="9,3" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center" Visibility="Collapsed" Click="MusicSample_Click" AutomationProperties.Name="Проба музики"/>
+              <ComboBox x:Name="MusicChoice" DisplayMemberPath="Title" SelectionChanged="Music_Changed" AutomationProperties.Name="Музика тлом"/>
+            </DockPanel>
+            <DockPanel x:Name="MusicVolume" Margin="0,6,0,0" Visibility="Collapsed">
+              <TextBlock Text="Гучність музики" Foreground="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" Margin="2,0,10,0"/>
+              <Slider x:Name="MusicLevel" Minimum="1" Maximum="10" Value="6" TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="1" ValueChanged="MusicLevel_Changed" AutomationProperties.Name="Гучність музики"/>
+            </DockPanel>
+          </StackPanel>
+          <TextBlock DockPanel.Dock="Top" Text="Голос" FontWeight="SemiBold" Margin="0,6,0,2"/>
+          <TextBlock x:Name="VoiceChosen" DockPanel.Dock="Top" Foreground="{StaticResource Accent}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+          <Border DockPanel.Dock="Top" Background="{StaticResource Hover}" CornerRadius="8" Padding="3" Margin="0,0,0,8">
+            <UniformGrid Columns="3">
+              <RadioButton x:Name="VoicesReady" GroupName="VoiceGroup" Style="{StaticResource Segment}" FontSize="13" Content="Готові" IsChecked="True" Checked="VoiceFilter_Changed"/>
+              <RadioButton x:Name="VoicesFavorite" GroupName="VoiceGroup" Style="{StaticResource Segment}" FontSize="13" Content="★ Вибрані" Checked="VoiceFilter_Changed"/>
+              <RadioButton x:Name="VoicesOwn" GroupName="VoiceGroup" Style="{StaticResource Segment}" FontSize="13" Content="Власні" Checked="VoiceFilter_Changed"/>
+            </UniformGrid>
+          </Border>
+          <ComboBox x:Name="VoiceKind" DockPanel.Dock="Top" SelectedIndex="0" Margin="0,0,0,4" SelectionChanged="VoiceFilter_Changed" AutomationProperties.Name="Які голоси показати">
+            <ComboBoxItem Content="Усі голоси"/>
+            <ComboBoxItem Content="Жіночі"/>
+            <ComboBoxItem Content="Чоловічі"/>
+            <ComboBoxItem Content="Юнацькі"/>
+          </ComboBox>
+          <Button x:Name="AddVoiceButton" DockPanel.Dock="Top" Content="+ Додати свій голос" Margin="0,0,0,4" Visibility="Collapsed" Click="AddVoice_Click"/>
+          <TextBlock x:Name="FavoritesEmpty" DockPanel.Dock="Top" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="4,8" Visibility="Collapsed"/>
+          <ListBox x:Name="VoiceList" IsSynchronizedWithCurrentItem="False" SelectionChanged="VoiceList_SelectionChanged" ItemContainerStyle="{StaticResource VoiceRow}" AutomationProperties.Name="Голос">
+            <ListBox.GroupStyle>
+              <GroupStyle>
+                <GroupStyle.HeaderTemplate>
+                  <DataTemplate><TextBlock Text="{Binding Name}" Foreground="{StaticResource Muted}" FontSize="12" Margin="10,8,0,3"/></DataTemplate>
+                </GroupStyle.HeaderTemplate>
+              </GroupStyle>
+            </ListBox.GroupStyle>
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Content="проба" Padding="9,3" FontSize="12" Click="Sample_Click" VerticalAlignment="Center" AutomationProperties.Name="{Binding Name, StringFormat=Проба: {0}}"/>
+                  <Button x:Name="Delete" DockPanel.Dock="Right" Content="✕" Padding="7,3" FontSize="12" Margin="0,0,5,0" VerticalAlignment="Center" ToolTip="Видалити голос" Click="DeleteVoice_Click" AutomationProperties.Name="{Binding Name, StringFormat=Видалити голос: {0}}"/>
+                  <Button DockPanel.Dock="Left" Style="{StaticResource Star}" Click="Favorite_Click" VerticalAlignment="Center" Margin="-6,0,4,0"/>
+                  <TextBlock x:Name="Check" DockPanel.Dock="Left" Text="✓" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,6,0" Visibility="Collapsed"/>
+                  <TextBlock x:Name="Label" Text="{Binding Label}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                </DockPanel>
+                <DataTemplate.Triggers>
+                  <DataTrigger Binding="{Binding Vector}" Value="{x:Null}"><Setter TargetName="Delete" Property="Visibility" Value="Collapsed"/></DataTrigger>
+                  <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                    <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="Label" Property="FontWeight" Value="SemiBold"/>
+                  </DataTrigger>
+                </DataTemplate.Triggers>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Grid>
+
+      <Border Grid.Row="2" Background="{StaticResource Card}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="9" Padding="14,12" Margin="0,16,0,0">
+        <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <Button x:Name="SpeakButton" Style="{StaticResource Primary}" Content="Озвучити" MinWidth="130" Click="Speak_Click"/>
+          <Button x:Name="PlayButton" Grid.Column="1" Content="Слухати" MinWidth="90" Margin="14,0,0,0" Click="Play_Click" IsEnabled="False"/>
+          <Grid Grid.Column="2" Margin="16,0">
+            <Grid x:Name="PlayerBar" VerticalAlignment="Center">
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <Slider x:Name="Position" Maximum="0.1" VerticalAlignment="Center" IsMoveToPointEnabled="True" IsEnabled="False" ValueChanged="Position_Changed" AutomationProperties.Name="Місце відтворення"/>
+              <TextBlock x:Name="TimeLabel" Grid.Column="1" Text="0:00" Foreground="{StaticResource Muted}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+            </Grid>
+            <StackPanel x:Name="BusyBar" VerticalAlignment="Center" Visibility="Collapsed">
+              <TextBlock x:Name="BusyLabel" Foreground="{StaticResource Muted}" Margin="0,0,0,6"/>
+              <ProgressBar x:Name="BusyProgress" Height="6"/>
+            </StackPanel>
+          </Grid>
+          <Button x:Name="SaveButton" Grid.Column="3" Content="Зберегти аудіо" Click="Save_Click" IsEnabled="False"/>
+        </Grid>
+      </Border>
+    </Grid>
+
+    <DockPanel x:Name="HistoryPage" Margin="20,14,20,18" Visibility="Collapsed">
+      <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+        <Button x:Name="BackButton" Content="←" FontSize="18" Padding="12,3" ToolTip="Назад (Esc)" AutomationProperties.Name="Назад" Click="Back_Click" Margin="0,0,14,0"/>
+        <TextBlock Text="Збережені тексти" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center"/>
+      </DockPanel>
+      <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+        <Button DockPanel.Dock="Right" Content="Категорії" Margin="8,0,0,0" Click="Categories_Click"/>
+        <ComboBox x:Name="CategoryFilter" DockPanel.Dock="Right" Width="200" Margin="12,0,0,0" DisplayMemberPath="Name" VerticalContentAlignment="Center" SelectionChanged="Filter_Changed" AutomationProperties.Name="Показати категорію"/>
+        <TextBlock Text="Пошук" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+        <TextBox x:Name="Search" Style="{StaticResource Field}" TextChanged="Filter_Changed" AutomationProperties.Name="Пошук у збережених текстах"/>
+      </DockPanel>
+      <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition x:Name="ViewerColumn" Width="0"/></Grid.ColumnDefinitions>
+        <Border Background="{StaticResource Card}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="9" Padding="6">
+          <Grid>
+            <ListBox x:Name="HistoryList" SelectionChanged="HistoryList_SelectionChanged" AutomationProperties.Name="Збережені тексти">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Видалити" Padding="11,5" Margin="6,0,0,0" VerticalAlignment="Center" Click="DeleteSaved_Click" AutomationProperties.Name="{Binding Title, StringFormat=Видалити: {0}}"/>
+                    <Button DockPanel.Dock="Right" Content="Відкрити" Padding="11,5" Margin="12,0,0,0" VerticalAlignment="Center" Click="ViewSaved_Click" AutomationProperties.Name="{Binding Title, StringFormat=Відкрити: {0}}"/>
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                      <TextBlock Text="{Binding Subtitle}" Foreground="{StaticResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                  </DockPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+              <ListBox.ContextMenu>
+                <ContextMenu Opened="HistoryMenu_Opened"/>
+              </ListBox.ContextMenu>
+            </ListBox>
+            <TextBlock x:Name="HistoryEmpty" IsHitTestVisible="False" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="10,8"/>
+          </Grid>
+        </Border>
+        <Border x:Name="Viewer" Grid.Column="1" Visibility="Collapsed" Margin="14,0,0,0" Background="{StaticResource Card}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="9" Padding="16,14">
+          <DockPanel>
+            <TextBlock x:Name="ViewerTitle" DockPanel.Dock="Top" FontWeight="SemiBold" FontSize="16" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="ViewerDetails" DockPanel.Dock="Top" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,8"/>
+            <TextBlock x:Name="ViewerNote" DockPanel.Dock="Bottom" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" MinHeight="32" Margin="0,8,0,0"/>
+            <WrapPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+              <Button x:Name="CopySavedButton" Content="Скопіювати" Margin="0,0,8,0" Click="CopySaved_Click"/>
+              <Button x:Name="WorkSavedButton" Content="Почати працювати з цим текстом" Click="WorkSaved_Click"/>
+            </WrapPanel>
+            <TextBox x:Name="ViewerText" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" BorderThickness="0" Background="Transparent"
+                     FontSize="16" FontFamily="Segoe UI" TextOptions.TextFormattingMode="Ideal" TextBlock.LineHeight="26" IsInactiveSelectionHighlightEnabled="True" SelectionChanged="ViewerText_SelectionChanged" AutomationProperties.Name="Збережений текст"/>
+          </DockPanel>
+        </Border>
+      </Grid>
+    </DockPanel>
+
+    <Grid x:Name="Setup" Background="{StaticResource Bg}" Visibility="Collapsed">
+      <StackPanel Width="480" VerticalAlignment="Center">
+        <Image x:Name="Logo" Width="72" Height="72" HorizontalAlignment="Left" Margin="0,0,0,18"/>
+        <TextBlock Text="Потрібна модель голосу" FontSize="26" FontWeight="SemiBold"/>
+        <TextBlock x:Name="SetupText" TextWrapping="Wrap" FontSize="15" LineHeight="23" Margin="0,10,0,22"/>
+        <DockPanel x:Name="FolderRow" Margin="0,0,0,22">
+          <Button x:Name="FolderButton" DockPanel.Dock="Right" Content="Вибрати папку" Margin="12,0,0,0" VerticalAlignment="Center" Click="SetupFolder_Click"/>
+          <StackPanel>
+            <TextBlock Text="Модель і збережені тексти будуть у папці" Foreground="{StaticResource Muted}" FontSize="12"/>
+            <TextBlock x:Name="FolderText" TextWrapping="Wrap" Margin="0,2,0,0"/>
+          </StackPanel>
+        </DockPanel>
+        <Button x:Name="DownloadButton" Style="{StaticResource Primary}" Content="Завантажити модель" HorizontalAlignment="Left" Click="Download_Click"/>
+        <StackPanel x:Name="DownloadPanel" Visibility="Collapsed">
+          <ProgressBar x:Name="DownloadProgress" Height="8" BorderThickness="0" Background="{StaticResource Line}" Foreground="{StaticResource Accent}"/>
+          <TextBlock x:Name="DownloadLabel" Foreground="{StaticResource Muted}" Margin="0,8,0,14"/>
+          <Button Content="Скасувати" HorizontalAlignment="Left" Click="CancelDownload_Click"/>
+        </StackPanel>
+        <TextBlock x:Name="SetupError" TextWrapping="Wrap" Foreground="#A3342B" Margin="0,14,0,0"/>
+      </StackPanel>
+    </Grid>
+  </Grid>
+</Window>

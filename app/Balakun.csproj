@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Balakun</AssemblyName>
+    <RootNamespace>Balakun</RootNamespace>
+    <Version>1.2.2</Version>
+    <Product>Балакун</Product>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <SatelliteResourceLanguages>uk</SatelliteResourceLanguages>
+    <DebugType>embedded</DebugType>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>balakun.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.*" />
+    <PackageReference Include="NAudio.WinMM" Version="2.4.0" />
+    <PackageReference Include="NAudio.Wasapi" Version="2.4.0" />
+    <EmbeddedResource Include="models.json" LogicalName="models.json" />
+    <EmbeddedResource Include="clone-model.json" LogicalName="clone-model.json" />
+    <EmbeddedResource Include="..\engine\balakun\voices\voices.json" LogicalName="voices.json" />
+    <EmbeddedResource Include="..\engine\balakun\stresses.txt" LogicalName="stresses.txt" />
+    <EmbeddedResource Include="..\engine\balakun\meanings.txt" LogicalName="meanings.txt" />
+    <EmbeddedResource Include="music\music.json" LogicalName="music.json" />
+    <EmbeddedResource Include="music\*.mp3" LogicalName="music.%(Filename).mp3" />
+    <EmbeddedResource Include="..\docs\rozmitka.md" LogicalName="rozmitka.md" />
+    <EmbeddedResource Include="..\build\engine.zip" LogicalName="engine.zip" Condition="Exists('..\build\engine.zip')" />
+    <Resource Include="balakun.ico" />
+  </ItemGroup>
+</Project>
