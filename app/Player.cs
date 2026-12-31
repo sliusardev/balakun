@@ -8,7 +8,10 @@ namespace Balakun;
 public sealed class Player
 {
     WaveStream? reader;
-    WaveOutEvent? output;
+    IWavePlayer? output;
+
+    /// <summary>Тести підставляють сюди беззвучний пристрій.</summary>
+    internal static Func<IWavePlayer> NewOutput = () => new WaveOutEvent { DesiredLatency = 200 };
 
     /// <summary>Запис дограв до кінця. Після зупинки чи паузи не викликається.</summary>
     public event Action? Ended;
@@ -35,7 +38,7 @@ public sealed class Player
         {
             if (output is null)
             {
-                output = new WaveOutEvent { DesiredLatency = 200 };
+                output = NewOutput();
                 output.PlaybackStopped += (sender, _) =>
                 {
                     if (sender != output) return;  // зупинили самі

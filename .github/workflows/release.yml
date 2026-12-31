@@ -1,41 +1,30 @@
-# Мітка v1.2.3 збирає Balakun.exe і викладає його в релізи
+# Мітка v1.2.3 запускає всі тести і, якщо вони пройшли, викладає Balakun.exe в релізи
 name: Реліз
 on:
   push:
     tags: ["v*"]
-  workflow_dispatch:
 permissions:
   contents: write
 jobs:
-  build:
-    runs-on: windows-latest
-    timeout-minutes: 30
+  version:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: 10.0.x
-      - uses: astral-sh/setup-uv@v7
-        with:
-          enable-cache: false
-      - name: Мітка збігається з версією в коді
-        if: github.ref_type == 'tag'
-        shell: bash
-        run: grep -q "<Version>${GITHUB_REF_NAME#v}</Version>" app/Balakun.csproj
-      - name: Тести вікна
-        run: dotnet test app.tests --nologo
-      - name: Тести рушія, яким не потрібна модель
-        working-directory: engine
-        run: uv run --no-project --python 3.12 --with-requirements requirements.txt --with pytest pytest -q tests/test_text.py
-      - name: Збірка
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/build.ps1 -KeepVersion
-      - uses: actions/upload-artifact@v7
+      - name: Мітка збігається з версією в коді, опис релізу є
+        run: grep -q "<Version>${GITHUB_REF_NAME#v}</Version>" app/Balakun.csproj && test -f "docs/releases/$GITHUB_REF_NAME.md"
+  tests:
+    needs: version
+    uses: ./.github/workflows/tests.yml
+  release:
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: Balakun
-          path: dist/Balakun.exe
+          path: dist
       - name: Реліз
-        if: github.ref_type == 'tag'
-        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

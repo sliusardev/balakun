@@ -20,6 +20,7 @@
     <ApplicationIcon>balakun.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Balakun.UiTests" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.*" />
     <PackageReference Include="NAudio.WinMM" Version="2.4.0" />
     <PackageReference Include="NAudio.Wasapi" Version="2.4.0" />

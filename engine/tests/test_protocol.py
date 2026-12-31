@@ -6,13 +6,12 @@ import threading
 
 import pytest
 
-from conftest import MODELS, ROOT
+from conftest import MODELS, ROOT, need_model
 
 
 @pytest.fixture
 def ask():
-    if not (MODELS / "holos").is_dir():
-        pytest.skip("немає завантаженої моделі")
+    need_model()
     p = subprocess.Popen([sys.executable, "-X", "utf8", str(ROOT / "run.py")], stdin=subprocess.PIPE,
                          stdout=subprocess.PIPE, encoding="utf-8")
     watchdog = threading.Timer(50, p.kill)

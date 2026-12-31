@@ -1,0 +1,46 @@
+# Після кожної зміни збирає програму й запускає всі тести: рушій, вікно, перший запуск готового файлу
+name: Тести
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      BALAKUN_MODELS: ${{ github.workspace }}\.work\data\models
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: false
+      - uses: actions/cache@v6
+        with:
+          path: .work/data/models
+          key: models-${{ hashFiles('app/models.json', 'app/clone-model.json') }}
+      - name: Модель для тестів
+        run: uv run --no-project --python 3.12 python -X utf8 tools/get_models.py .work/data/models
+      - name: "Тести: збереження, словник, завантаження, розділи"
+        run: dotnet test app.tests --nologo
+      - name: "Тести рушія: наголоси, голоси, ролі, музика"
+        working-directory: engine
+        run: uv run --no-project --python 3.12 --with-requirements requirements.txt --with pytest python -X utf8 -m pytest -q
+      - name: Збірка
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/build.ps1 -KeepVersion
+      - name: "Тести вікна: клацання, збережені тексти, мікрофон"
+        if: ${{ !cancelled() }}
+        run: dotnet test app.uitests --nologo --logger "console;verbosity=normal"
+      - name: Перший запуск готової програми
+        if: ${{ !cancelled() }}
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/smoke.ps1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Balakun
+          path: dist/Balakun.exe

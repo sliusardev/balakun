@@ -1,4 +1,6 @@
 import numpy as np
+from pathlib import Path
+
 import pytest
 
 from balakun.engine import RATE, Cancelled
@@ -87,6 +89,28 @@ def test_cancel_and_errors(engine):
 def test_built_in_stresses(engine, words):
     for word in words.replace("випа+док", "ви+падок").split():
         assert plus(engine.mark(word.replace("+", ""))[0]) == word
+
+
+def test_every_built_in_word(engine):
+    """Кожне слово з вбудованого словника читається з тим наголосом, який там записано."""
+    from balakun import stress
+    lines = Path(stress.__file__).with_name("stresses.txt").read_text(encoding="utf-8").splitlines()
+    words = [w.lstrip("!") for line in lines if ":" in line and not line.startswith("#") for w in line.split(":")[1].split() if w[-1] not in "*>"]  # решта рядків: закінчення
+    assert len(words) > 250
+    by_meaning = {"си\u0301дячи", "сто\u0301ячи"}  # «їв сто́ячи», але «стоячи́ на ґанку»
+    plain = lambda w: w.replace("\u0301", "")
+    wrong = [(w, got) for w in words if w not in by_meaning and (got := engine.mark(plain(w))[0]) != w]
+    assert not wrong
+
+
+@pytest.mark.parametrize("text", [
+    "Яка+ ти така+ весе+ла! Розкажи+ мені+ таку+ ка+зку, яку+ я люблю+.", "З тако+ю дру+жбою не пропаде+ш.",
+    "Усе+ до+бре. Він усе+ зна+є. Усі+ прийшли+.", "Ді+ти бі+гали круго+м яли+нки.", "Учо+ра мого+ бра+та не було+ вдо+ма.",
+    "Вона+ взяла+ кни+жку, а вони+ взяли+ хліб.", "Ніхто+ ніко+го не ба+чив, але+ кого+сь чу+ли.", "Вони+ пили+ чай.",
+    "Коли+ вони+ прийшли+, було+ вже те+мно.", "Чому+ ти така+ сумна+ сього+дні?", "Скажи+ мені+, хто там живе+?",
+])
+def test_frequent_words_in_sentences(engine, text):
+    assert plus(engine.mark(text.replace("+", ""))[0]) == text
 
 
 def test_built_in_does_not_break_other_meanings(engine):
