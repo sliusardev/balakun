@@ -30,7 +30,7 @@ foreach ($d in "balakun", "vendor", "run.py") { Copy-Item (Join-Path $root "engi
 Get-ChildItem $pack -Recurse -Directory | Where-Object { $_.Name -in "__pycache__", "tests" } | Sort-Object FullName -Descending | Remove-Item -Recurse -Force
 Get-ChildItem $pack -Recurse -File -Include *.pdb, *.pyi, *.lib, *.h | Remove-Item -Force
 
-& (Join-Path $pack "python\python.exe") -I (Join-Path $PSScriptRoot "zip_engine.py") $pack (Join-Path $build "engine.zip"); Assert-Exit
+& (Join-Path $pack "python\python.exe") -I -X utf8 (Join-Path $PSScriptRoot "zip_engine.py") $pack (Join-Path $build "engine.zip"); Assert-Exit
 # Кожна збірка має власний номер, його видно в «Налаштуваннях». Реліз на GitHub лишає той, що в коді (-KeepVersion)
 if (-not $KeepVersion) {
     $project = Join-Path $root "app\Balakun.csproj"
