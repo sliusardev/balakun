@@ -115,6 +115,8 @@ docs/        пам'ятка з розмітки та зображення
 tools/       збірка, піктограма, музика
 ```
 
+Як саме все працює, описано в [специфікації](docs/spec.md). Вона змінюється разом із кодом.
+
 Потрібні [.NET SDK 10](https://dotnet.microsoft.com/download) та [uv](https://docs.astral.sh/uv/). У PowerShell:
 
 ```powershell
